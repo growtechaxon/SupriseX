@@ -1,0 +1,109 @@
+import * as THREE from 'three';
+
+export async function createImmersiveRoom(host, photoUrls, proposalVideo, hugVideo, ledCopy = {}) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x111528);
+  scene.fog = new THREE.Fog(0x111528, 12, 28);
+  const camera = new THREE.PerspectiveCamera(48, 1, .1, 60);
+  // Keep the viewer inside the room: the near/front wall is behind the camera,
+  // otherwise it occludes the entire scene and looks like a blank dark panel.
+  camera.position.set(0, 2.72, -1.25);
+  camera.lookAt(0, 2.72, -5.55);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.domElement.setAttribute('aria-label', 'Interactive 3D romantic room');
+  host.appendChild(renderer.domElement);
+
+  const room = new THREE.Group(); scene.add(room);
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x30263b, roughness: .82 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xcaa879, metalness: .55, roughness: .35 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x4a3545, roughness: .48, metalness: .12 });
+  const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x211d30, roughness: .9, side: THREE.DoubleSide });
+  const addBox = (w,h,d,mat,x,y,z,shadow=true) => { const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;room.add(m);return m; };
+  // Four enclosed walls, floor, ceiling and architectural gold trim.
+  addBox(12,.25,12,floorMat,0,-.14,0);
+  addBox(12,.2,12,ceilingMat,0,5.15,0,false);
+  addBox(12,5.2,.22,wallMat,0,2.5,-6);
+  addBox(12,5.2,.22,wallMat,0,2.5,6);
+  addBox(.22,5.2,12,wallMat,-6,2.5,0);
+  addBox(.22,5.2,12,wallMat,6,2.5,0);
+  for (const z of [-5.86,5.86]) { addBox(12,.09,.08,trimMat,0,.08,z,false); addBox(12,.09,.08,trimMat,0,4.95,z,false); }
+  for (const x of [-5.86,5.86]) { addBox(.08,.09,12,trimMat,x,.08,0,false); addBox(.08,.09,12,trimMat,x,4.95,0,false); }
+  // Ceiling coves and warm practical lights.
+  const hemi = new THREE.HemisphereLight(0xffe5ed,0x211a32,1.55); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffdfc2,2.4); key.position.set(-3,7,5); key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;scene.add(key);
+  const pink = new THREE.PointLight(0xff8fc1,34,15);pink.position.set(0,3.7,-3);scene.add(pink);
+  for (const x of [-4.7,4.7]) { const lamp=new THREE.PointLight(0xffc88e,22,9);lamp.position.set(x,3.8,-1);scene.add(lamp); }
+  // Wall sconces and decorative heart medallions.
+  for (const [x,z,ry] of [[-4.9,-5.7,0],[4.9,-5.7,0],[-5.7,-2.7,Math.PI/2],[5.7,-2.7,-Math.PI/2]]) {
+    const s=new THREE.Mesh(new THREE.SphereGeometry(.16,20,16),new THREE.MeshStandardMaterial({color:0xffd9a6,emissive:0xff9a57,emissiveIntensity:1.8}));s.position.set(x,3.35,z);s.rotation.y=ry;room.add(s);
+    const halo=new THREE.PointLight(0xffb4c9,12,5);halo.position.set(x,3.35,z);scene.add(halo);
+  }
+  // A wall-mounted LED panel is placed INSIDE the room, just in front of the back wall.
+  // The portrait video keeps its native 9:16 ratio; it is never rendered as a floating HTML player.
+  const ledFrame=addBox(2.72,4.18,.2,trimMat,0,2.78,-5.68,false);
+  const ledBacking=addBox(2.56,4.02,.035,new THREE.MeshStandardMaterial({color:0x070a15,metalness:.35,roughness:.24,emissive:0x101426,emissiveIntensity:.22}),0,2.78,-5.55,false);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.94,3.45),new THREE.MeshBasicMaterial({color:0x080b19}));
+  screen.position.set(0,2.52,-5.515);room.add(screen);
+  const makeVideoTexture = video => { video.crossOrigin='anonymous'; video.playsInline=true; video.muted=true; video.loop=false; const t=new THREE.VideoTexture(video);t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;return t; };
+  const proposalTexture=makeVideoTexture(proposalVideo), hugTexture=makeVideoTexture(hugVideo);
+  screen.material = new THREE.MeshBasicMaterial({map:proposalTexture,toneMapped:false});
+  // LED header: display the same question/name copy that appears in the proposal page.
+  const ledCanvas=document.createElement('canvas'); ledCanvas.width=1024; ledCanvas.height=320;
+  const ctx=ledCanvas.getContext('2d');
+  const ledTexture=new THREE.CanvasTexture(ledCanvas); ledTexture.colorSpace=THREE.SRGBColorSpace;
+  const drawLedCopy=()=>{
+    const q=String(ledCopy.question||'Will you make every tomorrow beautiful?');
+    const names=String(ledCopy.names||'A special moment');
+    const subtitle=String(ledCopy.subtitle||'A lifetime of memories');
+    ctx.clearRect(0,0,1024,320);ctx.fillStyle='#080d20';ctx.fillRect(0,0,1024,320);
+    const glow=ctx.createLinearGradient(0,0,1024,0);glow.addColorStop(0,'#f09abf');glow.addColorStop(.5,'#ffe0bb');glow.addColorStop(1,'#f09abf');
+    ctx.fillStyle=glow;ctx.font='700 34px Arial';ctx.textAlign='center';ctx.fillText('✦  AN IMPORTANT QUESTION  ✦',512,54);
+    ctx.fillStyle='#fff4f7';ctx.font='bold 58px Arial';
+    const words=q.split(/\s+/);let lines=[''],line=0;for(const word of words){const test=(lines[line]+' '+word).trim();if(ctx.measureText(test).width>900&&lines[line]){lines.push(word);line++;}else lines[line]=test;}
+    const shown=lines.slice(0,2);shown.forEach((value,i)=>ctx.fillText(value,512,126+i*62));
+    ctx.fillStyle='#f6c8d9';ctx.font='italic 34px Arial';ctx.fillText(subtitle,512,270);
+    ctx.fillStyle='#e9b8d0';ctx.font='32px Arial';ctx.fillText(names,512,312);ledTexture.needsUpdate=true;
+  };
+  drawLedCopy();
+  const ledHeader=new THREE.Mesh(new THREE.PlaneGeometry(2.48,.76),new THREE.MeshBasicMaterial({map:ledTexture,toneMapped:false}));
+  ledHeader.position.set(0,4.82,-5.505);room.add(ledHeader);
+  const setVideo = which => { screen.material.map=which==='hug'?hugTexture:proposalTexture;screen.material.needsUpdate=true; };
+
+  // Frames: use every uploaded image, repeat only to fill a minimum of 12 frames.
+  const photos=(Array.isArray(photoUrls)?photoUrls:[]).filter(Boolean);
+  const frameCount=photos.length>=4?photos.length:12;
+  const displayPhotos=Array.from({length:frameCount},(_,i)=>photos.length?photos[i%photos.length]:null);
+  const textureLoader=new THREE.TextureLoader();
+  const frameGroup=new THREE.Group();room.add(frameGroup);
+  const framePositions=[];
+  for(let i=0;i<frameCount;i++){
+    const wall=i%4, idx=Math.floor(i/4), count=Math.ceil(frameCount/4);
+    const u=(idx-(count-1)/2)*Math.min(2.0,8.5/Math.max(1,count-1));
+    let pos,rot;
+    if(wall===0){const side=idx%2===0?-4.35:4.35;const row=Math.floor(idx/2);pos=[side,row===0?2.45:4.05,-5.78];rot=[0,0,0];}
+    if(wall===1){pos=[5.78,2.45,u*.7];rot=[0,-Math.PI/2,0];}
+    if(wall===2){pos=[u,2.45,5.78];rot=[0,Math.PI,0];}
+    if(wall===3){pos=[-5.78,2.45,u*.7];rot=[0,Math.PI/2,0];}
+    const group=new THREE.Group();group.position.set(...pos);group.rotation.set(...rot);frameGroup.add(group);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(1.22,1.36,.09),new THREE.MeshStandardMaterial({color:0xd7b77e,metalness:.55,roughness:.38}));back.castShadow=true;group.add(back);
+    const mat=new THREE.MeshBasicMaterial({color:0x49364a});
+    const image=new THREE.Mesh(new THREE.PlaneGeometry(1.08,1.08),mat);image.position.z=.052;group.add(image);
+    if(displayPhotos[i]) textureLoader.load(displayPhotos[i],tex=>{tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());const aspect=(tex.image?.width||1)/(tex.image?.height||1);image.scale.set(aspect>=1?1:aspect,aspect>=1?1/aspect:1,1);mat.map=tex;mat.color.set(0xffffff);mat.needsUpdate=true;},undefined,err=>console.warn('Photo frame failed to load',err));
+    const plaque=new THREE.Mesh(new THREE.BoxGeometry(.7,.09,.03),new THREE.MeshStandardMaterial({color:0xf0d8b6,roughness:.7}));plaque.position.set(0,-.61,.08);group.add(plaque);
+    framePositions.push(group);
+  }
+  // Floating dust / warm bokeh.
+  const dustGeo=new THREE.BufferGeometry();const dustN=110;const dustPos=new Float32Array(dustN*3);for(let i=0;i<dustN;i++){dustPos[i*3]=(Math.random()-.5)*10;dustPos[i*3+1]=Math.random()*4.6+.2;dustPos[i*3+2]=(Math.random()-.5)*10;}dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xffd7e6,size:.025,transparent:true,opacity:.7}));room.add(dust);
+
+  let raf=0,disposed=false,spin=false,last=performance.now(),tourTimer=null;
+  const resize=()=>{const rect=host.getBoundingClientRect();const w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
+  const ro=new ResizeObserver(resize);ro.observe(host);resize();
+  const tick=now=>{if(disposed)return;const dt=Math.min(.05,(now-last)/1000);last=now;if(spin)camera.rotation.y+=dt*.785;dust.rotation.y+=dt*.012;renderer.render(scene,camera);raf=requestAnimationFrame(tick);};raf=requestAnimationFrame(tick);
+  return {setVideo,playTour(){spin=true;clearTimeout(tourTimer);tourTimer=setTimeout(()=>spin=false,8000);},stopTour(){spin=false;clearTimeout(tourTimer);camera.lookAt(0,2.72,-5.55);},dispose(){disposed=true;clearTimeout(tourTimer);cancelAnimationFrame(raf);ro.disconnect();proposalTexture.dispose();hugTexture.dispose();ledTexture.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m.map&&m.map!==proposalTexture&&m.map!==hugTexture)m.map.dispose();m.dispose();}}});renderer.dispose();renderer.domElement.remove();}};
+}

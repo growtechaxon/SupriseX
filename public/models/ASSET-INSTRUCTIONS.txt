@@ -1,0 +1,8 @@
+Bundled assets:
+- casual-man.glb: clothed stylized adult male character
+- casual-woman.glb: clothed stylized adult female character
+
+Both files are included locally in this project and are loaded from /models/.
+They are original generated project assets; no third-party attribution is required.
+The experience also has a procedural Three.js fallback if either GLB fails to load.
+Quality note: these are stylized 3D characters, not photorealistic human scans.

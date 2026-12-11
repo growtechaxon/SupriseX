@@ -1,0 +1,3 @@
+const mongoose=require('mongoose');
+const schema=new mongoose.Schema({id:{type:String,unique:true,required:true},name:{type:String,required:true,maxlength:80},category:{type:String,required:true,maxlength:80},description:{type:String,default:'',maxlength:160},emoji:{type:String,default:'✨'},plan:{type:String,enum:['free','pro','ultra'],default:'free'},style:{type:String,default:'Classic'},experience:{type:String,default:'generic'},mode:{type:String,enum:['normal','3d'],default:'normal'},active:{type:Boolean,default:true},createdAt:{type:Date,default:Date.now}},{timestamps:true});
+module.exports=mongoose.model('Template',schema);

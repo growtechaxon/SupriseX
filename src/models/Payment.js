@@ -1,0 +1,4 @@
+const mongoose=require('mongoose');
+const schema=new mongoose.Schema({ownerKey:{type:String,required:true,index:true},plan:{type:String,enum:['pro','ultra'],required:true},amount:{type:Number,required:true},payerName:{type:String,required:true,maxlength:80},payerEmail:{type:String,required:true,lowercase:true,trim:true},transactionId:{type:String,default:'',trim:true,maxlength:100},receiptUrl:{type:String,default:''},status:{type:String,enum:['pending','approved','rejected'],default:'pending',index:true},adminNote:{type:String,default:'',maxlength:500},grantedCredits:{type:Number,default:0},reviewedAt:Date},{timestamps:true});
+schema.index({transactionId:1},{unique:true,sparse:true,partialFilterExpression:{transactionId:{$type:'string',$gt:''}}});
+module.exports=mongoose.model('Payment',schema);

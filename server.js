@@ -1,0 +1,17 @@
+require("dotenv").config();
+const express=require("express"), mongoose=require("mongoose"), path=require("path"), helmet=require("helmet"), cors=require("cors"), rateLimit=require("express-rate-limit");
+const api=require("./src/routes");
+const Payment=require("./src/models/Payment");
+const app=express();
+app.use(helmet({crossOriginResourcePolicy:{policy:"cross-origin"},contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","data:","https://res.cloudinary.com"],mediaSrc:["'self'","blob:"],connectSrc:["'self'","https://api.cloudinary.com"],objectSrc:["'none'"],frameAncestors:["'none'"]}}}));
+const allowedOrigins=(process.env.ALLOWED_ORIGINS||process.env.BASE_URL||"").split(",").map(v=>v.trim()).filter(Boolean);
+app.use(cors({origin:(origin,cb)=>{if(!origin||allowedOrigins.length===0&&process.env.NODE_ENV!=="production"||allowedOrigins.includes(origin))return cb(null,true);return cb(new Error("Origin not allowed"));},credentials:true})); app.use(express.json({limit:"1mb"})); app.use(express.urlencoded({extended:true}));
+app.use((req,res,next)=>{req.cookies=Object.fromEntries(String(req.headers.cookie||"").split(";").filter(Boolean).map(v=>{const i=v.indexOf("=");return [v.slice(0,i).trim(),decodeURIComponent(v.slice(i+1).trim())]}));next()});
+app.use("/api",rateLimit({windowMs:15*60*1000,max:180,standardHeaders:true,legacyHeaders:false}));
+app.use("/vendor/three",express.static(path.join(__dirname,"node_modules","three")));
+app.use(express.static(path.join(__dirname,"public")));
+app.use("/api",api);
+app.get("/s/:slug",(req,res)=>res.sendFile(path.join(__dirname,"public","view.html")));
+app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
+const port=process.env.PORT||5000;
+(async()=>{try{if(!process.env.MONGODB_URI&&process.env.NODE_ENV==="production")throw new Error("MONGODB_URI is required in production");if(process.env.MONGODB_URI){await mongoose.connect(process.env.MONGODB_URI);console.log("MongoDB connected");try{await Payment.collection.dropIndex("transactionId_1")}catch{}await Payment.collection.createIndex({transactionId:1},{name:"transactionId_1",unique:true,partialFilterExpression:{transactionId:{$type:"string",$gt:""}}});}else console.warn("MONGODB_URI missing: API will not persist data.");app.listen(port,()=>console.log(`SurpriseX running on http://localhost:${port}`));}catch(e){console.error("Startup failed:",e.message);process.exit(1)}})();
