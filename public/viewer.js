@@ -32,21 +32,19 @@ function renderMuseum(s) {
     </section>
     <section class="museum-stage stage-gallery hidden" id="galleryStage">
       <div class="gallery-heading"><span class="eyebrow">CHAPTER 01 · OUR LITTLE UNIVERSE</span><h2>Our beautiful memories</h2><p>Every picture holds a little piece of us.</p></div>
-      <div class="room-viewport" id="roomViewport"><div id="immersiveRoom" class="immersive-room"><p class="room-loading">Preparing your romantic room…</p></div></div>
+      <div class="room-viewport" id="roomViewport"><div id="immersiveRoom" class="immersive-room"><p class="room-loading">Preparing your romantic room…</p></div><div class="room-zoom-controls"><button type="button" id="roomSpinToggle" aria-label="Pause camera rotation">Ⅱ Stop rotation</button><button type="button" id="roomZoomIn" aria-label="Zoom in">＋</button><button type="button" id="roomZoomOut" aria-label="Zoom out">−</button></div><div class="character-speech boy-speech hidden" id="boySpeech">${question}</div><div class="character-speech girl-speech hidden" id="girlSpeech">YES! ❤️</div></div>
       <div class="gallery-controls"><button class="museum-btn secondary" id="rotateRoom">↻ 360° View</button><span id="galleryHint">Look around — your memories are all around you.</span><button class="museum-btn" id="toProposal">There is one more thing <b>→</b></button></div>
     </section>
     <section class="museum-stage stage-proposal hidden" id="proposalStage">
-      <div class="proposal-board"><span class="board-heart">♡</span><span class="eyebrow">AN IMPORTANT QUESTION</span><h2>${question}</h2><p>${name1} <i>♥</i> ${name2}</p></div>
       <div class="proposal-video-wrap hidden" id="proposalVideoWrap">
         <video class="story-video" id="proposalVideo" playsinline muted preload="auto" aria-label="Romantic proposal animation">
           <source src="/videos/proposal.mp4" type="video/mp4">
         </video>
-        <video class="story-video hidden" id="yesHugVideo" playsinline muted preload="auto" aria-label="Romantic acceptance and hug animation">
+        <video class="story-video hidden" id="yesHugVideo" playsinline muted preload="auto" aria-label="Romantic acceptance and ring animation">
           <source src="/videos/yes-hug.mp4" type="video/mp4">
         </video>
-        <p class="video-status" id="videoStatus" role="status" aria-live="polite">A special moment is waiting…</p>
+        <p class="video-status hidden" id="videoStatus" role="status" aria-live="polite">A special moment is waiting…</p>
       </div>
-      <div class="proposal-copy" id="proposalCopy"><span class="eyebrow">THE FINAL MASTERPIECE</span><h2>A lifetime of <em>memories.</em></h2><p>Will you make every tomorrow a little more beautiful?</p></div>
       <div class="proposal-actions"><button class="museum-btn yes-btn" id="yesBtn" disabled>YES! ♡</button><button class="museum-btn secondary" id="notYetBtn">NO 💔</button></div>
     </section>
     <section class="museum-stage stage-final hidden" id="finalStage"><div class="final-card"><div class="final-confetti">✦　♡　✧　♡　✦</div><div class="final-heart">♥</div><span class="eyebrow">A NEW CHAPTER BEGINS</span><h1>Congratulations!</h1><p class="final-message">${escapeHtml(s.message || "You just made this moment magical. Here's to a lifetime of love, laughter and beautiful memories.")}</p><div class="final-names">${name1} <i>♥</i> ${name2}</div><div class="feedback-box"><span>How did this surprise make you feel?</span><div class="feedback-options"><button data-feeling="Loved">🥰 Loved</button><button data-feeling="Happy">💖 Happy</button><button data-feeling="Speechless">✨ Speechless</button></div><p id="feedbackThanks" aria-live="polite"></p></div><button class="museum-btn restart-btn" id="restartStory">↻ Restart Story</button></div></section>
@@ -93,11 +91,15 @@ function renderMuseum(s) {
   };
   function startRoomTour() {
     room3d?.playTour();
+    $('roomSpinToggle').textContent = 'Ⅱ Stop rotation';
     $('galleryHint').textContent = 'Take a slow look around — memories are arranged across all four walls.';
     clearTimeout(roomTourTimer);
     roomTourTimer = setTimeout(() => { room3d?.stopTour(); $('galleryHint').textContent = 'Your room tour is complete. Replay the 360° view anytime.'; }, 8200);
   }
   $('rotateRoom').onclick = () => { clearTimeout(roomTourTimer); startRoomTour(); };
+  $('roomSpinToggle').onclick = () => { const active = room3d?.toggleSpin() || false; $('roomSpinToggle').textContent = active ? 'Ⅱ Stop rotation' : '▶ Resume rotation'; clearTimeout(roomTourTimer); };
+  $('roomZoomIn').onclick = () => room3d?.zoomIn();
+  $('roomZoomOut').onclick = () => room3d?.zoomOut();
   let finalTransitionStarted = false;
   let noClickCount = 0;
   const playVideo = async video => {
@@ -126,10 +128,10 @@ function renderMuseum(s) {
   }, { once: true });
   proposalVideo.addEventListener('ended', () => {
     proposalVideo.pause();
-    $('videoStatus').textContent = 'Will you say yes? ♥';
+    $('videoStatus').textContent = 'Will you say yes? ♥'; $('boySpeech').classList.add('hidden');
   });
   yesHugVideo.addEventListener('ended', () => {
-    yesHugVideo.pause();
+    yesHugVideo.pause(); $('girlSpeech').classList.add('hidden');
     enterFinalCelebration();
   });
   proposalVideo.addEventListener('error', () => {
@@ -143,7 +145,7 @@ function renderMuseum(s) {
   $('toProposal').onclick = async () => {
     $('galleryStage').classList.add('hidden');
     $('proposalStage').classList.remove('hidden');
-    $('proposalStage').insertBefore(roomViewport, $('proposalCopy') || $('proposalStage').querySelector('.proposal-copy'));
+    $('proposalStage').insertBefore(roomViewport, $('proposalStage').querySelector('.proposal-actions'));
     roomViewport.classList.add('proposal-room-viewport');
     await ensureRoom3D().catch(() => null);
     room3d?.stopTour();
@@ -158,6 +160,8 @@ function renderMuseum(s) {
     $('yesBtn').style.zIndex = '2';
     $('notYetBtn').classList.remove('hidden');
     $('videoStatus').textContent = 'A special moment is waiting…';
+    $('boySpeech').textContent = s.settings?.question || 'Will you marry me?'; $('boySpeech').classList.remove('hidden'); $('girlSpeech').classList.add('hidden');
+    $('proposalVideoWrap').classList.remove('hidden');
     await playVideo(proposalVideo);
     $('yesBtn').disabled = false;
   };
@@ -183,6 +187,7 @@ function renderMuseum(s) {
     $('yesBtn').textContent = 'A beautiful moment… ♥';
     proposalVideo.pause();
     $('videoStatus').textContent = 'A little happiness is on its way…';
+    $('girlSpeech').textContent = 'YES! ❤️'; $('girlSpeech').classList.remove('hidden'); $('boySpeech').classList.add('hidden'); clearTimeout(window.sxGirlSpeechTimer); window.sxGirlSpeechTimer = setTimeout(() => $('girlSpeech').classList.add('hidden'), 1900);
     yesHugVideo.classList.remove('hidden');
     proposalVideo.classList.add('hidden');
     room3d?.setVideo('hug');
@@ -210,7 +215,7 @@ function renderMuseum(s) {
     proposalVideo.pause(); yesHugVideo.pause();
     proposalVideo.currentTime = 0; yesHugVideo.currentTime = 0;
     proposalVideo.classList.remove('hidden'); yesHugVideo.classList.add('hidden');
-    $('videoStatus').textContent = 'A special moment is waiting…';
+    $('videoStatus').textContent = 'A special moment is waiting…'; $('boySpeech').classList.add('hidden'); $('girlSpeech').classList.add('hidden'); $('proposalVideoWrap').classList.add('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   window.addEventListener('pagehide', () => room3d?.dispose(), { once: true });

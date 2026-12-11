@@ -195,3 +195,24 @@ body.surprise-page{display:block;min-height:100vh;padding:0;background:#071225}
 #proposalStage .yes-btn{transform-origin:center;will-change:transform}
 
 .normal-card-root{min-height:100vh;display:grid;place-items:center;padding:36px 18px;background:radial-gradient(circle at 50% 15%,#34204b,#091326 68%);color:#fff}.normal-surprise-card{width:min(760px,100%);text-align:center;padding:clamp(24px,5vw,54px);border:1px solid #d7a7c866;border-radius:30px;background:linear-gradient(145deg,#ffffff18,#ffffff08);box-shadow:0 30px 90px #0008;animation:normalCardIn .9s ease both}.normal-surprise-card .eyebrow{letter-spacing:.2em;color:#f2b9d2}.normal-card-art{width:min(360px,80%);height:250px;margin:26px auto;border-radius:22px;overflow:hidden;background:linear-gradient(135deg,#f7a9cb,#513b83);display:grid;place-items:center;box-shadow:0 15px 45px #0007}.normal-card-art img{width:100%;height:100%;object-fit:cover}.normal-card-heart{font-size:110px;animation:heartBeat 1.8s infinite}.normal-surprise-card h1{font-size:clamp(28px,5vw,48px);margin:14px 0}.normal-surprise-card h1 i{color:#ff9bc5}.normal-card-message{font-size:18px;line-height:1.7;white-space:pre-wrap}.normal-card-gallery{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:24px}.normal-card-gallery img{width:82px;height:82px;object-fit:cover;border-radius:14px}.normal-surprise-card footer{margin-top:28px;font-size:11px;letter-spacing:.22em;opacity:.65}@keyframes normalCardIn{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}@keyframes heartBeat{50%{transform:scale(1.12)}}
+
+/* SurpriseX immersive room interaction controls */
+.room-viewport{position:relative;overflow:hidden}
+.room-zoom-controls{position:absolute;right:14px;top:14px;z-index:8;display:flex;gap:8px;align-items:center}
+.room-zoom-controls button{border:1px solid #ffffff55;border-radius:999px;padding:10px 14px;background:#101a35eF;color:#fff;font-weight:700;box-shadow:0 8px 24px #0005;cursor:pointer}
+.room-zoom-controls button:hover{background:#e979b5;color:#fff}
+.immersive-room canvas{display:block;cursor:grab}.immersive-room canvas:active{cursor:grabbing}
+.proposal-video-wrap{position:relative;width:min(900px,94vw);margin:20px auto 12px;overflow:hidden;border-radius:22px;background:#07142f;box-shadow:0 25px 70px #0008}
+.story-video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#07142f}
+.character-speech{position:absolute;z-index:4;max-width:42%;padding:12px 18px;border-radius:18px;background:#fff8ef;color:#26314a;font-weight:900;font-size:clamp(14px,2vw,24px);line-height:1.15;text-align:center;box-shadow:0 8px 25px #0005;animation:speechPop .35s ease-out}
+.character-speech:after{content:'';position:absolute;bottom:-10px;border-width:11px 10px 0;border-style:solid;border-color:#fff8ef transparent transparent}
+.boy-speech{left:9%;top:28%}.boy-speech:after{left:24%}
+.girl-speech{right:8%;top:25%;background:#ffe4f0;color:#8a285b}.girl-speech:after{right:24%;border-top-color:#ffe4f0}
+@keyframes speechPop{from{opacity:0;transform:scale(.8) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@media(max-width:600px){.room-zoom-controls{right:8px;top:8px;gap:5px}.room-zoom-controls button{padding:8px 10px;font-size:12px}.character-speech{max-width:48%;padding:8px 10px;font-size:13px}.boy-speech{left:4%;top:24%}.girl-speech{right:4%;top:22%}}
+
+/* Speech bubbles sit over the animated characters on the in-room LED video. */
+.room-viewport .character-speech{position:absolute;z-index:12;pointer-events:none}
+.room-viewport .boy-speech{left:34%;top:42%;transform:translate(-50%,-50%)}
+.room-viewport .girl-speech{left:64%;right:auto;top:42%;transform:translate(-50%,-50%)}
+@media(max-width:600px){.room-viewport .boy-speech{left:32%;top:43%}.room-viewport .girl-speech{left:67%;top:43%}}

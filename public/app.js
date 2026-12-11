@@ -63,16 +63,17 @@ $('#closeAccount').onclick = () => $('#accountModal').classList.add('hidden');
 $('#switchAccount').onclick = () => { accountMode = accountMode === 'login' ? 'register' : 'login'; syncAccountMode(); };
 $('#accountForm').onsubmit = async (e) => {
   e.preventDefault();
+  const formElement = e.currentTarget;
   const submit = $('#accountSubmit');
   submit.disabled = true;
   try {
-    const data = Object.fromEntries(new FormData(e.currentTarget));
+    const data = Object.fromEntries(new FormData(formElement));
     const user = await apiJSON(accountMode === 'login' ? '/auth/login' : '/auth/register', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
     });
     setSignedIn(user.user);
     $('#accountModal').classList.add('hidden');
-    e.currentTarget.reset();
+    formElement.reset();
     showPopup(accountMode === 'login' ? 'You are now signed in.' : 'Your account has been created successfully.', { title: 'Success' });
     const action = pendingAction;
     pendingAction = null;
@@ -176,12 +177,13 @@ $('#closeCreate').onclick = () => $('#createModal').classList.add('hidden');
 $('#closeResult').onclick = () => $('#resultModal').classList.add('hidden');
 $('#createForm').onsubmit = async (e) => {
   e.preventDefault();
+  const formElement = e.currentTarget;
   const btn = $('#generate'); btn.disabled = true; btn.textContent = 'Creating…';
   try {
     if (!isAuthenticated) throw new Error('Please sign in before generating a surprise.');
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData(formElement);
     const data = { category: $('#category').value, template: selected.id, plan: selected.plan, mode: selected.mode || 'normal', firstName: fd.get('firstName'), secondName: fd.get('secondName'), message: fd.get('message'), question: fd.get('question') };
-    const first = fd.get('firstPhoto'), second = fd.get('secondPhoto'), gallery = [...e.currentTarget.elements.galleryPhotos.files];
+    const first = fd.get('firstPhoto'), second = fd.get('secondPhoto'), gallery = [...formElement.elements.galleryPhotos.files];
     const files = [first, second, ...gallery].filter(f => f && f.size);
     for (const file of files) if (file.size > 5 * 1024 * 1024) throw new Error('Each photo must be under 5 MB.');
     if (files.length) {
@@ -196,7 +198,7 @@ $('#createForm').onsubmit = async (e) => {
     $('#resultText').textContent = `A special ${data.category.toLowerCase()} surprise for ${data.secondName}.`;
     $('#resultLink').textContent = result.url; $('#openLink').href = result.url;
     $('#qr').src = `${API}/surprises/${result.slug}/qr`; $('#qr').classList.remove('hidden');
-    $('#createModal').classList.add('hidden'); $('#resultModal').classList.remove('hidden'); e.currentTarget.reset();
+    $('#createModal').classList.add('hidden'); $('#resultModal').classList.remove('hidden'); formElement.reset();
   } catch (err) { showPopup(err.message, { title: 'Could not create surprise' }); }
   finally { btn.disabled = false; btn.textContent = 'Generate my link ✦'; }
 };
@@ -229,14 +231,14 @@ async function openPayment(plan) {
 }
 $('#closePayment').onclick = () => $('#paymentModal').classList.add('hidden');
 $('#paymentForm').onsubmit = async (e) => {
-  e.preventDefault(); const form = new FormData(e.currentTarget), file = form.get('receipt'), button = $('#submitPayment'); button.disabled = true;
+  e.preventDefault(); const formElement = e.currentTarget; const form = new FormData(formElement), file = form.get('receipt'), button = $('#submitPayment'); button.disabled = true;
   try {
     if (!file || !file.size) throw new Error('Payment screenshot is required. UTR can be left blank.');
     if (file.size > 5 * 1024 * 1024) throw new Error('Receipt image must be under 5 MB.');
     const upload = new FormData(); upload.append('photos', file);
     const uploaded = await apiJSON('/upload', { method: 'POST', body: upload });
     const result = await apiJSON('/payments/manual', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: $('#payPlan').value, payerName: form.get('payerName'), payerEmail: form.get('payerEmail'), transactionId: form.get('transactionId'), receiptUrl: uploaded.files?.[0] || '' }) });
-    $('#paymentModal').classList.add('hidden'); e.currentTarget.reset(); showPopup(result.message || 'Payment submitted. Admin verification ke baad aapke account mein 3D credits add honge.', { title: 'Payment submitted' });
+    $('#paymentModal').classList.add('hidden'); formElement.reset(); showPopup(result.message || 'Payment submitted. Admin verification ke baad aapke account mein 3D credits add honge.', { title: 'Payment submitted' });
   } catch (err) { showPopup(err.message, { title: 'Payment error' }); }
   finally { button.disabled = false; }
 };
