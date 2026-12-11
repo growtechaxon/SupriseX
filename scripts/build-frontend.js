@@ -1,0 +1,13 @@
+const fs = require("fs");
+const path = require("path");
+const apiUrl = String(process.env.SURPRISEX_API_URL || "").trim().replace(/\/$/, "");
+if (!/^https:\/\//i.test(apiUrl)) throw new Error("Set SURPRISEX_API_URL to the HTTPS URL of the deployed SurpriseX backend service.");
+const publicDir = path.join(__dirname, "..", "public");
+fs.writeFileSync(path.join(publicDir, "config.js"), `window.SURPRISEX_API_BASE = ${JSON.stringify(apiUrl)};\n`);
+const source = path.join(__dirname, "..", "node_modules", "three");
+const destination = path.join(publicDir, "vendor", "three");
+if (!fs.existsSync(source)) throw new Error("Three.js dependency is missing. Run npm install before the frontend build.");
+fs.mkdirSync(path.dirname(destination), { recursive: true });
+fs.rmSync(destination, { recursive: true, force: true });
+fs.cpSync(source, destination, { recursive: true });
+console.log("SurpriseX frontend configured for API:", apiUrl);

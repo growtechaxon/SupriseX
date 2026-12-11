@@ -2,7 +2,7 @@ const slug = location.pathname.split('/').filter(Boolean).pop();
 const root = document.getElementById('surpriseRoot');
 let roomTourTimer = null;
 
-fetch('/api/surprises/' + encodeURIComponent(slug))
+fetch((window.SURPRISEX_API_BASE||'').replace(/\/$/,'') + '/api/surprises/' + encodeURIComponent(slug))
   .then(async response => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'This surprise is unavailable.');

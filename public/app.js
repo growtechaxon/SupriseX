@@ -1,5 +1,5 @@
 const $ = (s) => document.querySelector(s);
-const API = '/api';
+const API = (window.SURPRISEX_API_BASE || '').replace(/\/$/, '') + '/api';
 let selected = { name: 'Birthday Signature Card', id: 'birthday-normal', plan: 'free', category: 'Birthday', mode: 'normal' };
 let templates = [];
 let isAuthenticated = false;
@@ -22,7 +22,7 @@ $('#messageModal').addEventListener('click', (e) => { if (e.target === $('#messa
 $('#year').textContent = new Date().getFullYear();
 
 async function apiJSON(path, options = {}) {
-  const response = await fetch(API + path, { credentials: 'same-origin', ...options });
+  const response = await fetch(API + path, { credentials: 'include', ...options });
   let data;
   try { data = await response.json(); } catch { data = {}; }
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
