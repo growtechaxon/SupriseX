@@ -185,7 +185,7 @@ body.surprise-page{display:block;min-height:100vh;padding:0;background:#071225}
 #proposalStage .proposal-copy{grid-column:1/-1;grid-row:3;text-align:center;max-width:700px}
 #proposalStage .proposal-actions{grid-column:1/-1;grid-row:4;justify-content:center;z-index:3}
 #proposalStage .proposal-board{grid-column:1/-1;grid-row:1}
-
+#proposalStage .proposal-video-wrap{display:none!important}
 @media(max-width:850px){#roomViewport.proposal-room-viewport{grid-column:1;grid-row:2;height:36svh;min-height:235px;width:100%}#proposalStage .proposal-copy{grid-column:1;grid-row:3}#proposalStage .proposal-actions{grid-column:1;grid-row:4}}
 @media(max-width:560px){#roomViewport{height:38svh;min-height:250px}#roomViewport.proposal-room-viewport{height:32svh;min-height:220px}}
 
@@ -218,83 +218,24 @@ body.surprise-page{display:block;min-height:100vh;padding:0;background:#071225}
 @media(max-width:600px){.room-viewport .boy-speech{left:32%;top:43%}.room-viewport .girl-speech{left:67%;top:43%}}
 
 
-/* SurpriseX refinement: compact room, slower complete tour, and clean video layout. */
-#roomViewport{
-  width:min(760px,92vw);
-  height:clamp(270px,38vh,360px);
-  min-height:250px;
-  margin:14px auto 10px;
-  border-radius:16px;
+/* Compact museum viewer: preserve the complete room and its photo walls. */
+.stage-gallery{padding:24px 18px 20px}
+.room-viewport{width:min(100%,780px);height:clamp(245px,39vh,345px);min-height:245px;margin:12px auto 10px}
+#roomViewport.proposal-room-viewport{width:min(100%,760px);height:clamp(240px,36vh,330px);min-height:240px}
+#roomViewport.proposal-room-viewport .immersive-room{border-radius:14px}
+.room-zoom-controls{right:10px;top:10px;gap:6px}
+.room-zoom-controls button{padding:8px 12px;font-size:13px}
+.gallery-controls{margin-top:7px}
+.create-own-btn{display:flex;width:max-content;max-width:100%;margin:14px auto 0;text-decoration:none}
+.sig-create-link{display:inline-block;margin-top:10px;color:#ffe0ee;font-size:12px;font-weight:800;letter-spacing:.04em;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:600px){
+ .stage-gallery{padding:20px 10px 16px}
+ .gallery-heading h2{font-size:29px}
+ .room-viewport{width:100%;height:clamp(225px,34svh,285px);min-height:225px}
+ #roomViewport.proposal-room-viewport{height:clamp(220px,31svh,270px);min-height:220px}
+ .room-zoom-controls button{padding:7px 9px;font-size:11px}
+ .create-own-btn{width:100%}
 }
-#roomViewport.proposal-room-viewport{
-  width:min(760px,92vw);
-  height:clamp(250px,34vh,330px);
-  min-height:240px;
-  grid-column:1/-1;
-  grid-row:2;
-  margin:0 auto;
-}
-#proposalStage .proposal-video-wrap{
-  display:flex;
-  grid-column:1/-1;
-  grid-row:3;
-  width:min(190px,48vw);
-  min-height:0;
-  margin:5px auto 0;
-  padding:0;
-  border-radius:14px;
-  background:transparent;
-  box-shadow:none;
-}
-#proposalStage .story-video{
-  display:block;
-  width:auto;
-  height:clamp(150px,22vh,205px);
-  max-width:100%;
-  aspect-ratio:9/16;
-  object-fit:contain;
-  background:transparent;
-  -webkit-mask-image:none;
-  mask-image:none;
-  filter:drop-shadow(0 8px 18px #0005);
-}
-#proposalStage .character-speech{display:none!important;}
-#proposalStage .video-status{
-  position:relative;
-  z-index:2;
-  margin:6px 0 0;
-  color:#f7dce9;
-  font-size:12px;
-  text-align:center;
-}
-#proposalStage .proposal-actions{grid-row:4;margin-top:8px}
-.create-own-btn{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  margin:14px auto 0;
-  min-height:48px;
-  padding:13px 24px;
-  border:1px solid #f6c0d7;
-  border-radius:999px;
-  color:#fff!important;
-  text-decoration:none;
-  font-weight:800;
-  letter-spacing:.01em;
-  background:linear-gradient(110deg,#e77daf,#a66bd1);
-  box-shadow:0 10px 28px #c65c9950;
-  transition:transform .2s ease,box-shadow .2s ease;
-}
-.create-own-btn:hover{transform:translateY(-2px);box-shadow:0 14px 34px #c65c9970}
-@media(max-width:850px){
-  #roomViewport{height:clamp(250px,36svh,330px);min-height:240px}
-  #roomViewport.proposal-room-viewport{height:clamp(225px,32svh,290px);min-height:220px}
-  #proposalStage .proposal-video-wrap{grid-row:3;width:min(190px,48vw)}
-  #proposalStage .proposal-actions{grid-row:4}
-}
-@media(max-width:560px){
-  #roomViewport{width:94vw;height:270px;min-height:240px}
-  #roomViewport.proposal-room-viewport{width:94vw;height:235px;min-height:220px}
-  #proposalStage .story-video{height:clamp(135px,20vh,175px)}
-  .create-own-btn{width:100%;font-size:13px}
-}
+/* The question and YES captions are rendered inside the room's LED screen/video;
+   avoid a second floating bubble covering the memories or character animation. */
+.room-viewport .character-speech{display:none!important}
