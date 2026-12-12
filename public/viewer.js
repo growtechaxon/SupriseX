@@ -47,7 +47,7 @@ function renderMuseum(s) {
       </div>
       <div class="proposal-actions"><button class="museum-btn yes-btn" id="yesBtn" disabled>YES! ♡</button><button class="museum-btn secondary" id="notYetBtn">NO 💔</button></div>
     </section>
-    <section class="museum-stage stage-final hidden" id="finalStage"><div class="final-card"><div class="final-confetti">✦　♡　✧　♡　✦</div><div class="final-heart">♥</div><span class="eyebrow">A NEW CHAPTER BEGINS</span><h1>Congratulations!</h1><p class="final-message">${escapeHtml(s.message || "You just made this moment magical. Here's to a lifetime of love, laughter and beautiful memories.")}</p><div class="final-names">${name1} <i>♥</i> ${name2}</div><div class="feedback-box"><span>How did this surprise make you feel?</span><div class="feedback-options"><button data-feeling="Loved">🥰 Loved</button><button data-feeling="Happy">💖 Happy</button><button data-feeling="Speechless">✨ Speechless</button></div><p id="feedbackThanks" aria-live="polite"></p></div><button class="museum-btn restart-btn" id="restartStory">↻ Restart Story</button></div></section>
+    <section class="museum-stage stage-final hidden" id="finalStage"><div class="final-card"><div class="final-confetti">✦　♡　✧　♡　✦</div><div class="final-heart">♥</div><span class="eyebrow">A NEW CHAPTER BEGINS</span><h1>Congratulations!</h1><p class="final-message">${escapeHtml(s.message || "You just made this moment magical. Here's to a lifetime of love, laughter and beautiful memories.")}</p><div class="final-names">${name1} <i>♥</i> ${name2}</div><div class="feedback-box"><span>How did this surprise make you feel?</span><div class="feedback-options"><button data-feeling="Loved">🥰 Loved</button><button data-feeling="Happy">💖 Happy</button><button data-feeling="Speechless">✨ Speechless</button></div><p id="feedbackThanks" aria-live="polite"></p></div><button class="museum-btn restart-btn" id="restartStory">↻ Restart Story</button><a class="museum-btn create-own-btn" id="createOwnExperience" href="/#templates">✦ Create Your Own Love Website</a></div></section>
     <footer class="museum-footer">MADE WITH LOVE BY ${name1} · SURPRISEX</footer>`;
 
   const $ = id => document.getElementById(id);
@@ -94,7 +94,7 @@ function renderMuseum(s) {
     $('roomSpinToggle').textContent = 'Ⅱ Stop rotation';
     $('galleryHint').textContent = 'Take a slow look around — memories are arranged across all four walls.';
     clearTimeout(roomTourTimer);
-    roomTourTimer = setTimeout(() => { room3d?.stopTour(); $('galleryHint').textContent = 'Your room tour is complete. Replay the 360° view anytime.'; }, 8200);
+    roomTourTimer = setTimeout(() => { room3d?.stopTour(); $('galleryHint').textContent = 'Your room tour is complete. Replay the 360° view anytime.'; }, 24200);
   }
   $('rotateRoom').onclick = () => { clearTimeout(roomTourTimer); startRoomTour(); };
   $('roomSpinToggle').onclick = () => { const active = room3d?.toggleSpin() || false; $('roomSpinToggle').textContent = active ? 'Ⅱ Stop rotation' : '▶ Resume rotation'; clearTimeout(roomTourTimer); };
