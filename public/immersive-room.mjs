@@ -116,7 +116,39 @@ export async function createImmersiveRoom(host, photoUrls, proposalVideo, hugVid
   // Locally bundled animated characters add movement to the museum scene.
   const characterMixers=[];
   const characterWalks=[];
+  const characterActors={};
+  const characterGltf={};
   const gltfLoader=new GLTFLoader();
+  const makeNameTag=(label)=>{
+    const canvas=document.createElement('canvas');canvas.width=640;canvas.height=160;
+    const c=canvas.getContext('2d');c.clearRect(0,0,640,160);
+    c.fillStyle='rgba(8,16,38,.88)';c.beginPath();c.roundRect(12,12,616,136,52);c.fill();
+    c.strokeStyle='#f1bfd4';c.lineWidth=5;c.stroke();
+    c.fillStyle='#fff7fb';c.font='bold 54px Arial';c.textAlign='center';c.textBaseline='middle';
+    let text=String(label||'').trim();while(c.measureText(text).width>560&&text.length>3)text=text.slice(0,-1);
+    c.fillText(text,320,80);
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+    sprite.scale.set(1.25,.32,1);sprite.position.y=2.03;sprite.renderOrder=20;return sprite;
+  };
+  const makePoseAction=(mixer,model,name,poses,duration=1)=>{
+    const bones={};model.traverse(node=>{if(node.isBone)bones[node.name.toLowerCase()]=node;});
+    const tracks=[];
+    for(const [boneName,frames] of Object.entries(poses)){
+      const bone=bones[boneName.toLowerCase()];if(!bone)continue;
+      const times=frames.map(frame=>frame[0]);
+      const values=frames.flatMap(frame=>new THREE.Quaternion().setFromEuler(new THREE.Euler(frame[1],frame[2],frame[3])).toArray());
+      tracks.push(new THREE.QuaternionKeyframeTrack(`${bone.name}.quaternion`,times,values));
+    }
+    if(!tracks.length)return null;
+    return mixer.clipAction(new THREE.AnimationClip(name,duration,tracks));
+  };
+  const playPose=(actorState,action)=>{
+    if(!actorState||!action)return;
+    actorState.mixer.stopAllAction();
+    action.reset().setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.fadeIn(.2).play();
+  };
+  const waitScene=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const loadCharacter=async (file,x,z,faceY,walkIn=false)=>{
     try {
       const gltf=await gltfLoader.loadAsync(`/models/${file}`);
@@ -127,14 +159,52 @@ export async function createImmersiveRoom(host, photoUrls, proposalVideo, hugVid
       const height=Math.max(.001,size.y);model.scale.setScalar(1.72/height);
       const scaledBounds=new THREE.Box3().setFromObject(model);model.position.y-=scaledBounds.min.y;
       actor.add(model);
-      if(gltf.animations?.length){
-        const mixer=new THREE.AnimationMixer(model);characterMixers.push(mixer);
-        const idle=gltf.animations.find(a=>/idle/i.test(a.name))||gltf.animations[0];
-        const walk=gltf.animations.find(a=>/walk/i.test(a.name));
-        const idleAction=mixer.clipAction(idle);
-        if(walkIn&&walk){const walkAction=mixer.clipAction(walk);walkAction.play();characterWalks.push({actor,startX:actor.position.x,targetX:x,elapsed:0,walkAction,idleAction});}
-        else idleAction.play();
+      const nameParts=String(ledCopy.names||'').split(/\\s*♥\\s*/);
+      const labelText=file.includes('man')?(nameParts[0]||'From'):(nameParts[1]||'To');
+      actor.add(makeNameTag(labelText));
+      const mixer=new THREE.AnimationMixer(model);characterMixers.push(mixer);
+      const idle=gltf.animations?.find(a=>/idle/i.test(a.name))||gltf.animations?.[0];
+      const walk=gltf.animations?.find(a=>/walk/i.test(a.name));
+      const idleAction=idle?mixer.clipAction(idle):null;
+      const walkAction=walk?mixer.clipAction(walk):null;
+      if(walkIn&&walkAction){walkAction.play();characterWalks.push({actor,startX:actor.position.x,targetX:x,elapsed:0,walkAction,idleAction});}
+      else idleAction?.play();
+      const state={actor,model,mixer,idleAction,walkAction,baseX:x,baseY:0,baseZ:z};
+      if(file.includes('man')){
+        state.kneel=makePoseAction(mixer,model,'ProposalKneel',{
+          hips:[[0,0,0,0],[.65,.10,0,0],[1.2,.08,0,0]],
+          spine:[[0,0,0,0],[.65,-.24,0,0],[1.2,-.18,0,0]],
+          upperleg_l:[[0,0,0,0],[.65,1.18,0,.08],[1.2,1.12,0,.08]],
+          lowerleg_l:[[0,0,0,0],[.65,-1.35,0,0],[1.2,-1.28,0,0]],
+          upperarm_r:[[0,0,0,0],[.65,-.72,0,-.48],[1.2,-.65,0,-.42]],
+          lowerarm_r:[[0,0,0,0],[.65,-.55,0,-.15],[1.2,-.5,0,-.12]]
+        },1.2);
+        state.stand=makePoseAction(mixer,model,'ProposalStand',{
+          hips:[[0,.08,0,0],[.8,0,0,0]],
+          spine:[[0,-.18,0,0],[.8,0,0,0]],
+          upperleg_l:[[0,1.12,0,.08],[.8,0,0,0]],
+          lowerleg_l:[[0,-1.28,0,0],[.8,0,0,0]]
+        },.8);
+        state.lift=makePoseAction(mixer,model,'ProposalLift',{
+          upperarm_l:[[0,0,0,0],[.55,-1.15,0,-.88],[1.1,-1.15,0,-.88]],
+          upperarm_r:[[0,0,0,0],[.55,-1.15,0,.88],[1.1,-1.15,0,.88]],
+          lowerarm_l:[[0,0,0,0],[.55,-.35,0,-.2],[1.1,-.35,0,-.2]],
+          lowerarm_r:[[0,0,0,0],[.55,-.35,0,.2],[1.1,-.35,0,.2]],
+          spine:[[0,0,0,0],[.55,-.08,0,0],[1.1,-.08,0,0]]
+        },1.1);
+        state.hug=makePoseAction(mixer,model,'ProposalHug',{
+          upperarm_l:[[0,0,0,0],[.65,-1.0,0,-.72],[1.3,-1.0,0,-.72]],
+          upperarm_r:[[0,0,0,0],[.65,-1.0,0,.72],[1.3,-1.0,0,.72]],
+          spine:[[0,0,0,0],[.65,-.12,0,0],[1.3,-.12,0,0]]
+        },1.3);
+      } else {
+        state.hug=makePoseAction(mixer,model,'PartnerHug',{
+          upperarm_l:[[0,0,0,0],[.65,-1.0,0,-.72],[1.3,-1.0,0,-.72]],
+          upperarm_r:[[0,0,0,0],[.65,-1.0,0,.72],[1.3,-1.0,0,.72]],
+          spine:[[0,0,0,0],[.65,-.08,0,0],[1.3,-.08,0,0]]
+        },1.3);
       }
+      characterActors[file.includes('man')?'man':'woman']=state;
       return actor;
     } catch(error){console.warn(`Could not load ${file}`,error);return null;}
   };
@@ -159,5 +229,29 @@ export async function createImmersiveRoom(host, photoUrls, proposalVideo, hugVid
   const ro=new ResizeObserver(resize);ro.observe(host);resize();
   const tick=now=>{if(disposed)return;const dt=Math.min(.05,(now-last)/1000);last=now;if(spin){yaw+=dt*.17;updateCamera();}for(const mixer of characterMixers)mixer.update(dt);for(let i=characterWalks.length-1;i>=0;i--){const w=characterWalks[i];w.elapsed+=dt;const t=Math.min(1,w.elapsed/1.5);w.actor.position.x=w.startX+(w.targetX-w.startX)*(1-Math.pow(1-t,3));if(t>=1){w.walkAction.crossFadeTo(w.idleAction,.65,false);w.idleAction.reset().play();characterWalks.splice(i,1);}}dust.rotation.y+=dt*.012;renderer.render(scene,camera);raf=requestAnimationFrame(tick);};raf=requestAnimationFrame(tick);
   await charactersPromise;
-  return {setVideo,playTour(){spin=true;clearTimeout(tourTimer);},stopTour(){spin=false;clearTimeout(tourTimer);},toggleSpin(){spin=!spin;return spin;},zoomIn(){radius=Math.max(3.25,radius-.3);updateCamera();},zoomOut(){radius=Math.min(5.15,radius+.3);updateCamera();},dispose(){disposed=true;clearTimeout(tourTimer);cancelAnimationFrame(raf);ro.disconnect();renderer.domElement.removeEventListener('pointerdown',onPointerDown);renderer.domElement.removeEventListener('pointermove',onPointerMove);renderer.domElement.removeEventListener('pointerup',onPointerUp);renderer.domElement.removeEventListener('pointercancel',onPointerUp);renderer.domElement.removeEventListener('wheel',onWheel);proposalTexture.dispose();hugTexture.dispose();posterTexture.dispose();ledTexture.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m.map&&m.map!==proposalTexture&&m.map!==hugTexture&&m.map!==posterTexture&&m.map!==ledTexture)m.map.dispose();m.dispose();}}});renderer.dispose();renderer.domElement.remove();}};
+  return {setVideo,playTour(){spin=true;clearTimeout(tourTimer);},
+    async playProposal(){
+      spin=false;
+      const man=characterActors.man,woman=characterActors.woman;
+      if(man){man.actor.position.y=0;man.actor.position.x=man.baseX;playPose(man,man.kneel);}
+      if(woman){woman.actor.position.y=0;woman.actor.position.x=woman.baseX;woman.mixer.stopAllAction();woman.idleAction?.reset().play();}
+    },
+    async playYes(){
+      spin=false;
+      const man=characterActors.man,woman=characterActors.woman;
+      if(man){playPose(man,man.stand);await waitScene(750);man.actor.position.x=0.35;}
+      if(woman){woman.actor.position.x=0.9;}
+      await waitScene(450);
+      if(man)playPose(man,man.lift);
+      if(woman){woman.actor.position.y=.62;woman.actor.rotation.z=.12;}
+      await waitScene(650);
+      if(man)playPose(man,man.hug);
+      if(woman)playPose(woman,woman.hug);
+      await waitScene(350);
+    },
+    resetStory(){
+      const man=characterActors.man,woman=characterActors.woman;
+      for(const state of [man,woman])if(state){state.actor.position.set(state.baseX,0,state.baseZ);state.actor.rotation.z=0;state.mixer.stopAllAction();state.idleAction?.reset().fadeIn(.25).play();}
+    },
+    stopTour(){spin=false;},toggleSpin(){spin=!spin;return spin;},zoomIn(){radius=Math.max(3.25,radius-.3);updateCamera();},zoomOut(){radius=Math.min(5.15,radius+.3);updateCamera();},dispose(){disposed=true;clearTimeout(tourTimer);cancelAnimationFrame(raf);ro.disconnect();renderer.domElement.removeEventListener('pointerdown',onPointerDown);renderer.domElement.removeEventListener('pointermove',onPointerMove);renderer.domElement.removeEventListener('pointerup',onPointerUp);renderer.domElement.removeEventListener('pointercancel',onPointerUp);renderer.domElement.removeEventListener('wheel',onWheel);proposalTexture.dispose();hugTexture.dispose();posterTexture.dispose();ledTexture.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m.map&&m.map!==proposalTexture&&m.map!==hugTexture&&m.map!==posterTexture&&m.map!==ledTexture)m.map.dispose();m.dispose();}}});renderer.dispose();renderer.domElement.remove();}};
 }

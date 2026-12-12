@@ -150,6 +150,7 @@ function renderMuseum(s) {
     await ensureRoom3D().catch(() => null);
     room3d?.stopTour();
     room3d?.setVideo('proposal');
+    room3d?.playProposal?.();
     $('proposalStage').classList.add('stage-enter');
     finalTransitionStarted = false;
     $('yesBtn').disabled = true;
@@ -191,7 +192,9 @@ function renderMuseum(s) {
     yesHugVideo.classList.remove('hidden');
     proposalVideo.classList.add('hidden');
     room3d?.setVideo('hug');
+    const sceneAnimation = room3d?.playYes?.();
     const played = await playVideo(yesHugVideo);
+    if (sceneAnimation) await sceneAnimation;
     if (!played) {
       $('videoStatus').textContent = 'Continuing to your celebration…';
       setTimeout(enterFinalCelebration, 900);
@@ -203,7 +206,7 @@ function renderMuseum(s) {
     $('doorStage').classList.remove('hidden', 'door-opening');
     $('galleryStage').insertBefore(roomViewport, $('galleryStage').querySelector('.gallery-controls'));
     roomViewport.classList.remove('proposal-room-viewport');
-    room3d?.setVideo('gallery'); room3d?.stopTour();
+    room3d?.setVideo('gallery'); room3d?.stopTour(); room3d?.resetStory?.();
     $('doorStage').classList.add('stage-enter');
     $('openDoor').disabled = false;
     $('galleryHint').textContent = 'Look around — your memories are all around you.';
